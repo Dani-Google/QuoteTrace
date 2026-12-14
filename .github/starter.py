@@ -28,6 +28,6 @@ for task in tasks:
                 label,
                 "--body",
                 body.strip()
-                + "\n\nSee CONTRIBUTING.md. Run python -m unittest -v and include results in your PR.",
+                + "\n\nSee [the contribution guide](https://github.com/Wareeday/QuoteTrace/blob/main/CONTRIBUTING.md). GitHub runs the tests on your PR.",
             )
         )

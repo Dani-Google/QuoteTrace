@@ -2,7 +2,7 @@ import json
 import unittest
 from pathlib import Path
 
-from quotetrace import check
+from quotetrace import check, unique_object
 
 
 class TestQuotes(unittest.TestCase):
@@ -11,10 +11,12 @@ class TestQuotes(unittest.TestCase):
         self.assertTrue(files)
         for path in files:
             lines = path.read_text(encoding="utf-8").splitlines()
-            self.assertTrue(lines)
+            self.assertTrue(lines, f"{path.name} needs at least one example")
             for number, line in enumerate(lines, 1):
                 with self.subTest(file=path.name, line=number):
-                    record = json.loads(line)
+                    record = json.loads(line, object_pairs_hook=unique_object)
+                    self.assertIsInstance(record, dict, "Use one JSON object per line")
+                    self.assertIn("expected", record, 'Add an "expected" status')
                     self.assertEqual(check(record)["status"], record["expected"])
 
     def test_other_passages(self):
@@ -32,8 +34,6 @@ class TestQuotes(unittest.TestCase):
             check({"quote": " ", "cite": "a", "sources": {"a": "xyz"}})
 
     def test_duplicate_source_id(self):
-        from quotetrace import unique_object
-
         with self.assertRaisesRegex(ValueError, "duplicate key"):
             json.loads(
                 '{"sources":{"x":"first","x":"second"}}',
