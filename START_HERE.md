@@ -1,6 +1,8 @@
 # Pick a contribution
 
-Comment on the issue before starting. Use invented data. Each task is independent.
+Have your own example in any language? [Add it from GitHub](CONTRIBUTING.md) without installing Python or claiming a task.
+
+For the tasks below, comment on the issue before starting. Use invented data. Each task is independent.
 
 ## Beginner · PDF whitespace
 Add cases/pdf.jsonl with a line break inside a quote in a passage. Expect matched for folded whitespace and missing for a changed word.

@@ -1,8 +1,8 @@
-Closes #
+<!-- For one example, a sentence like "I expect missing because the time changed" is enough. -->
+What should happen and why?
 
-What user problem does this solve?
+<!-- Optional: Closes #123 -->
 
-How did you verify it? Include the command and result.
+- [ ] Any examples I added use invented data.
 
-- [ ] I used synthetic data for all examples.
-- [ ] I ran `python -m unittest -v`.
+<!-- GitHub runs Quote checks. For code changes, mention any other checks you tried. -->
