@@ -1,3 +1,4 @@
 {"quote":"C++","cite":"a","sources":{"a":"Written in C++."},"expected":"matched"}
 {"quote":"a.b","cite":"a","sources":{"a":"See module a.b for details."},"expected":"matched"}
 {"quote":"a.b","cite":"a","sources":{"a":"See module axb for details."},"expected":"missing"}
+{"quote":"C++","cite":"a","sources":{"a":"Written in C."},"expected":"missing"}
