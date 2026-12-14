@@ -32,17 +32,11 @@ Use subprocess to test malformed JSON followed by a valid line. Verify exit 2, s
 ## CLI · Summary mode
 Add an opt-in --summary flag printing counts per status to stderr. Preserve stdout and exit codes. Test all four statuses.
 
-## CLI · Duplicate source keys
-Detect duplicate keys in JSON input and report the line number. Test repeated source IDs and valid separate records.
-
 ## Browser · Add a third source
 Allow adding and deleting extra sources. Keep the citation selector and downloaded JSONL in sync and test removal of the selected source.
 
 ## Browser · Highlight matching words
 Show the matched excerpt in context using safe text nodes. Verify whitespace folding and literal HTML in the input.
-
-## Matching · Decimal fragments
-Prevent a quote of 5 days matching 1.5 days. Preserve ordinary sentence punctuation. Cover the CLI and browser.
 
 ## Benchmark · Multilingual fixtures
 Add a script reporting accuracy by fixture file for cases/*.jsonl. Show total and failed counts, and test a deliberately wrong expected value.

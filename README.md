@@ -1,11 +1,15 @@
 # QuoteTrace
 
-Catch a real quote attached to the wrong source before shipping a RAG update.
+Find quotes attributed to the wrong document. QuoteTrace searches the supplied passages and lists every source that contains the excerpt.
 Run locally with Python 3.10+ and the standard library.
 
 ![Changing the cited source from Shipping to Returns corrects the citation](demo.gif)
 
 ## Try it
+
+[Download the standalone checker](https://github.com/Wareeday/QuoteTrace/releases/latest/download/index.html) and open it in your browser. No setup required.
+
+## Source and command line
 
 [Download the project](https://github.com/Wareeday/QuoteTrace/archive/refs/heads/main.zip), unzip it and open **index.html** in a modern browser. Change Shipping to Returns, then try your own passages and export a JSONL record. The page runs offline.
 
@@ -37,13 +41,13 @@ Export the direct quote, cited passage ID and all retrieved passages from your a
 
 Exit codes for CI are 0 for all matched, 1 for citation failures, and 2 for invalid or empty input. Output lists every matching passage ID.
 
-Matching is case-sensitive after Unicode NFC normalization and whitespace folding. A word character at either end requires a word boundary. Punctuation, decimal fragments, and scripts without spaces can yield misleading matches or misses. This checks literal excerpts only. A quote can appear in a passage that contradicts the surrounding claim.
+Matching is case-sensitive after Unicode NFC normalization and whitespace folding. A word character at either end requires a word boundary. Numbers separated by a dot or comma are treated as a unit. Duplicate JSON keys are rejected. Punctuation, and scripts without spaces can yield misleading matches or misses. This checks literal excerpts only. A quote can appear in a passage that contradicts the surrounding claim.
 
 [Add a test case](CONTRIBUTING.md) · [MIT license](LICENSE)
 
 ## Use in a retrieval pipeline
 
-Pass the exact excerpt returned by your model and the IDs of documents shown to it.
+Use the same source IDs in your citations and passages.
 
 ```python
 from quotetrace import check
@@ -57,7 +61,7 @@ assert result == {"status": "wrong_source", "matches": ["returns"]}
 ```
 
 For LangChain documents use `{str(i): doc.page_content for i, doc in enumerate(docs)}`.
-For LlamaIndex source nodes use `{str(i): node.get_content() for i, node in enumerate(response.source_nodes)}`. Show the same zero-based IDs to the model.
+For LlamaIndex source nodes use `{str(i): node.get_content() for i, node in enumerate(response.source_nodes)}`. Both examples use zero-based IDs.
 
 ## Join in
 

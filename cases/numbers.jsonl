@@ -1,0 +1,4 @@
+{"quote":"5 days","cite":"a","sources":{"a":"1.5 days"},"expected":"missing"}
+{"quote":"1","cite":"a","sources":{"a":"1,500 items"},"expected":"missing"}
+{"quote":"1.5","cite":"a","sources":{"a":"Cost 1.5."},"expected":"matched"}
+{"quote":"5 days","cite":"a","sources":{"a":"1.5 days or 5 days"},"expected":"matched"}

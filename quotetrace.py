@@ -1,37 +1,45 @@
-"""Check direct quotes in RAG outputs against the passages they cite."""
+"""Check direct quotes against the passages they cite."""
+
 import argparse
 import json
-from pathlib import Path
 import re
 import sys
 import unicodedata
+from pathlib import Path
+from typing import TextIO
 
 
-def normalize(text):
+def normalize(text: str) -> str:
     return " ".join(unicodedata.normalize("NFC", text).split())
 
 
-def contains(passage, quote):
+def quote_pattern(quote: str) -> re.Pattern[str]:
     # Don't accept "5 days" inside "15 days", or "paid" inside "unpaid".
     left = r"(?<!\w)" if re.match(r"\w", quote[0]) else ""
     right = r"(?!\w)" if re.match(r"\w", quote[-1]) else ""
-    return bool(re.search(left + re.escape(quote) + right, normalize(passage)))
+    if quote[0].isdecimal():
+        left += r"(?<!\d[.,])"
+    if quote[-1].isdecimal():
+        right += r"(?![.,]\d)"
+    return re.compile(left + re.escape(quote) + right)
 
 
-def check(record):
+def check(record: dict) -> dict:
+    """Return citation status and all matching source IDs in input order."""
     if not isinstance(record, dict):
-        raise ValueError("expected an object")
+        raise TypeError("expected an object")
     passages = record.get("sources")
     if not isinstance(passages, dict) or not all(
-        key.strip() and isinstance(value, str) for key, value in passages.items()
+        isinstance(key, str) and key.strip() and isinstance(value, str)
+        for key, value in passages.items()
     ):
         raise ValueError("sources must map source IDs to text")
     for key in ("quote", "cite"):
         if not isinstance(record.get(key), str) or not record[key].strip():
             raise ValueError(f"expected nonempty {key}")
-    quote = normalize(record["quote"])
+    pattern = quote_pattern(normalize(record["quote"]))
     cited = record["cite"]
-    matches = [key for key, text in passages.items() if contains(text, quote)]
+    matches = [key for key, text in passages.items() if pattern.search(normalize(text))]
     if cited not in passages:
         status = "unknown_source"
     elif cited in matches:
@@ -43,35 +51,50 @@ def check(record):
     return {"status": status, "matches": matches}
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("input", help="UTF-8 JSON Lines file or - for stdin")
-    args = parser.parse_args()
+def unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate key {key!r}")
+        result[key] = value
+    return result
+
+
+def process(stream: TextIO) -> int:
     code = 0
-    count = 0
-    try:
-        stream = sys.stdin if args.input == "-" else Path(args.input).open(encoding="utf-8")
-        with stream:
-            for line, raw in enumerate(stream, 1):
-                if not raw.strip():
-                    continue
-                count += 1
-                try:
-                    result = check(json.loads(raw))
-                except ValueError as error:
-                    print(f"line {line}: {error}", file=sys.stderr)
-                    code = 2
-                    continue
-                print(json.dumps({"line": line, **result}, ensure_ascii=False))
-                if result["status"] != "matched":
-                    code = max(code, 1)
-    except (OSError, UnicodeError) as error:
-        print(error, file=sys.stderr)
-        return 2
-    if not count:
+    has_records = False
+    for line, raw in enumerate(stream, 1):
+        if not raw.strip():
+            continue
+        has_records = True
+        try:
+            record = json.loads(raw, object_pairs_hook=unique_object)
+            result = check(record)
+        except (ValueError, TypeError) as error:
+            print(f"line {line}: {error}", file=sys.stderr)
+            code = 2
+            continue
+        print(json.dumps({"line": line, **result}))
+        if result["status"] != "matched":
+            code = max(code, 1)
+    if not has_records:
         print("expected at least one record", file=sys.stderr)
         return 2
     return code
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("input", help="UTF-8 JSON Lines file or - for stdin")
+    args = parser.parse_args()
+    try:
+        if args.input == "-":
+            return process(sys.stdin)
+        with Path(args.input).open(encoding="utf-8-sig") as stream:
+            return process(stream)
+    except (OSError, UnicodeError) as error:
+        print(error, file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":

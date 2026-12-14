@@ -1,6 +1,6 @@
 import json
-from pathlib import Path
 import unittest
+from pathlib import Path
 
 from quotetrace import check
 
@@ -18,9 +18,28 @@ class TestQuotes(unittest.TestCase):
                     self.assertEqual(check(record)["status"], record["expected"])
 
     def test_other_passages(self):
-        result = check(dict(quote="abc", cite="a", sources={"a":"xyz", "b":"abc", "c":"abc"}))
-        self.assertEqual(result, {"status":"wrong_source", "matches":["b", "c"]})
+        result = check(
+            {
+                "quote": "abc",
+                "cite": "a",
+                "sources": {"a": "xyz", "b": "abc", "c": "abc"},
+            }
+        )
+        self.assertEqual(result, {"status": "wrong_source", "matches": ["b", "c"]})
 
     def test_empty_quote(self):
         with self.assertRaises(ValueError):
-            check(dict(quote=" ", cite="a", sources={"a":"xyz"}))
+            check({"quote": " ", "cite": "a", "sources": {"a": "xyz"}})
+
+    def test_duplicate_source_id(self):
+        from quotetrace import unique_object
+
+        with self.assertRaisesRegex(ValueError, "duplicate key"):
+            json.loads(
+                '{"sources":{"x":"first","x":"second"}}',
+                object_pairs_hook=unique_object,
+            )
+
+    def test_invalid_source_id(self):
+        with self.assertRaises(ValueError):
+            check({"quote": "text", "cite": "x", "sources": {1: "text"}})
