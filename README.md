@@ -1,0 +1,64 @@
+# QuoteTrace
+
+Catch a real quote attached to the wrong source before shipping a RAG update.
+Run locally with Python 3.10+ and the standard library.
+
+![Changing the cited source from Shipping to Returns corrects the citation](demo.gif)
+
+## Try it
+
+[Download the project](https://github.com/Wareeday/QuoteTrace/archive/refs/heads/main.zip), unzip it and open **index.html** in a modern browser. Change Shipping to Returns, then try your own passages and export a JSONL record. The page runs offline.
+
+For batch checks run these commands in the extracted folder.
+
+    python -m pip install .
+    quotetrace cases/refunds.jsonl
+
+You can also run the script directly with Python.
+
+    python quotetrace.py cases/refunds.jsonl
+
+The second example cites shipping for “30 days”. The checker finds that phrase in returns.
+
+    {"line": 2, "status": "wrong_source", "matches": ["returns"]}
+
+The demo deliberately exits with code 1. To check your own results, save one JSON object per line in results.jsonl and run `python quotetrace.py results.jsonl`. Use `-` to read stdin.
+
+    {"quote":"30 days","cite":"shipping","sources":{"returns":"Returns accepted within 30 days.","shipping":"Delivery in 5 days."}}
+
+Export the direct quote, cited passage ID and all retrieved passages from your app. Keep source IDs unique within each row. Use synthetic text in public issues.
+
+| Status | Meaning |
+| --- | --- |
+| matched | The cited passage contains the quote |
+| wrong_source | Only other passages contain it |
+| missing | No passage contains it |
+| unknown_source | The cited ID is absent, regardless of other matches |
+
+Exit codes for CI are 0 for all matched, 1 for citation failures, and 2 for invalid or empty input. Output lists every matching passage ID.
+
+Matching is case-sensitive after Unicode NFC normalization and whitespace folding. A word character at either end requires a word boundary. Punctuation, decimal fragments, and scripts without spaces can yield misleading matches or misses. This checks literal excerpts only. A quote can appear in a passage that contradicts the surrounding claim.
+
+[Add a test case](CONTRIBUTING.md) · [MIT license](LICENSE)
+
+## Use in a retrieval pipeline
+
+Pass the exact excerpt returned by your model and the IDs of documents shown to it.
+
+```python
+from quotetrace import check
+
+result = check({
+    "quote": "30 days",
+    "cite": "shipping",
+    "sources": {"shipping": "Delivery in 5 days.", "returns": "Returns within 30 days."},
+})
+assert result == {"status": "wrong_source", "matches": ["returns"]}
+```
+
+For LangChain documents use `{str(i): doc.page_content for i, doc in enumerate(docs)}`.
+For LlamaIndex source nodes use `{str(i): node.get_content() for i, node in enumerate(response.source_nodes)}`. Show the same zero-based IDs to the model.
+
+## Join in
+
+[Report a problem](https://github.com/Wareeday/QuoteTrace/issues/new/choose) with invented data or [pick a first issue](https://github.com/Wareeday/QuoteTrace/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22). See [the task list](START_HERE.md) and run `python -m unittest -v` before opening a PR.

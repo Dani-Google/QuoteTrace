@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QuoteTrace • Citation checker</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:1100px;padding:0 5% 50px;background:#f6f5ee;color:#192f2b;font:16px/1.5 system-ui}
+header,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding:24px 0;border-bottom:1px solid #ced4cc}
+strong{font-size:22px;letter-spacing:-1px}
+strong:before{content:"❞";background:#125849;color:white;padding:1px 8px;border-radius:9px;margin-right:9px}
+h1{font:normal clamp(38px,5vw,62px)/1.1 Georgia;letter-spacing:-.045em;margin:42px 0 10px}
+p{color:#50625e;margin:0 0 24px}
+main{display:grid;grid-template-columns:1.25fr 1fr;gap:20px}
+section,aside{background:white;border:1px solid #dedfd6;border-radius:18px;padding:26px;min-width:0}
+aside{background:#123e37;color:#fff;border:0;overflow-wrap:anywhere}
+label,small{display:block;font-size:14px;font-weight:600}
+input,textarea,select{display:block;width:100%;padding:11px;border:1px solid #bbc9c3;border-radius:8px;font:16px/1.4 system-ui;color:inherit;background:white;margin:6px 0 16px}
+textarea{resize:vertical}
+button,a{font:bold 14px system-ui;color:#135448;background:transparent;cursor:pointer;border:0;padding:6px 0;text-decoration:underline;text-underline-offset:4px}
+#save{background:#15574b;color:white;padding:12px 16px;border-radius:9px;text-decoration:none}
+aside small{color:#bbe6cf;text-transform:uppercase;letter-spacing:2px}
+h2{font:normal 36px Georgia;margin:24px 0 12px;color:#ffcc8e}
+aside p{color:#e3f2ea}
+blockquote{margin:24px 0;border-left:3px solid #9ad2b8;padding-left:16px;white-space:pre-wrap}
+footer{margin:20px 0;color:#50625e;font-size:14px}
+@media(max-width:720px){main{grid-template-columns:1fr}section,aside{padding:18px}h1{margin-top:24px}}
+</style>
+<header><strong>QuoteTrace</strong><nav><a id="download" href="https://github.com/Wareeday/QuoteTrace/archive/refs/heads/main.zip" download>Download project ↓</a></nav></header>
+<h1>Did the source say that?</h1>
+<p>Check a direct quote against two passages. Everything runs in your browser.</p>
+<main>
+<section>
+<label>Quote<input id="quote" dir="auto" value="30 days"></label>
+<label>Cited source<select id="cite"><option>Shipping</option><option>Returns</option></select></label>
+<label>Shipping<textarea id="shipping" dir="auto" rows="2">Standard delivery takes 3 to 5 business days.</textarea></label>
+<label>Returns<textarea id="returns" dir="auto" rows="2">You can return unused items within 30 days of purchase.</textarea></label>
+<nav><button id="save">Export JSONL ↓</button><button id="reset">Reset example</button></nav>
+</section>
+<aside aria-live="polite">
+<small>Live result</small><h2 id="status"></h2><p id="detail"></p><blockquote dir="auto" id="excerpt"></blockquote>
+</aside>
+</main>
+<footer>Checks exact wording after whitespace and Unicode normalization. A match alone cannot verify the meaning of a claim.</footer>
+<script>
+const field = id => document.getElementById(id)
+const normalize = text => text.normalize('NFC').trim().replace(/\s+/gu,' ')
+function record(){
+  return {quote:field('quote').value,cite:field('cite').value,
+    sources:{Shipping:field('shipping').value,Returns:field('returns').value}}
+}
+function update(){
+  const {quote,cite,sources} = record()
+  const phrase = normalize(quote)
+  field('save').disabled = !phrase
+  const word = /[\p{L}\p{N}_]/u
+  const left = word.test(Array.from(phrase).at(0) || '') ? '(?<![\\p{L}\\p{N}_])' : ''
+  const right = word.test(Array.from(phrase).at(-1) || '') ? '(?![\\p{L}\\p{N}_])' : ''
+  const literal = phrase.replace(/[.*+?^$()|[\]\\]/g,'\\$&')
+  const pattern = new RegExp(left + literal + right,'u')
+  const ids = Object.keys(sources).filter(id => phrase && pattern.test(normalize(sources[id])))
+  const matched = ids.includes(cite)
+  const status = field('status')
+  status.textContent = !phrase ? 'Enter a quote' : matched ? 'Quote matched' : ids.length ? 'Wrong source' : 'Quote missing'
+  status.style.color = matched ? '#b1f3bf' : '#ffcc8e'
+  field('detail').textContent = !phrase ? '' : matched ? 'Found in ' + ids.join(' and ') + '.' :
+    ids.length ? 'The quote appears in ' + ids[0] + '. Change the cited source to check again.' : 'Neither passage contains the exact quote.'
+  field('excerpt').textContent = ids.length ? sources[matched ? cite : ids[0]] : ''
+}
+document.addEventListener('input',update)
+field('reset').onclick = () => {
+  document.querySelectorAll('input,textarea').forEach(el => el.value = el.defaultValue)
+  field('cite').selectedIndex = 0
+  update()
+}
+field('save').onclick = () => {
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(record())+'\n'],{type:'application/x-ndjson'}))
+  link.download = 'quote.jsonl'
+  link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+}
+if(location.protocol==='file:') field('download').hidden = true
+update()
+</script>
+</html>

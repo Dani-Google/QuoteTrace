@@ -1,0 +1,15 @@
+name: Open starter issues
+on: workflow_dispatch
+permissions:
+  issues: write
+  contents: read
+concurrency: starter-issues
+jobs:
+  create:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create missing tasks once
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python .github/starter.py

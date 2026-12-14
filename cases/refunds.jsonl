@@ -1,0 +1,4 @@
+{"quote":"30 days","cite":"returns","sources":{"returns":"Returns accepted within 30 days.","shipping":"Delivery in 5 days."},"expected":"matched"}
+{"quote":"30 days","cite":"shipping","sources":{"returns":"Returns accepted within 30 days.","shipping":"Delivery in 5 days."},"expected":"wrong_source"}
+{"quote":"5 days","cite":"returns","sources":{"returns":"Returns accepted within 15 days."},"expected":"missing"}
+{"quote":"Free shipping","cite":"old","sources":{"new":"Free shipping"},"expected":"unknown_source"}

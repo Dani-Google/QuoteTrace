@@ -1,0 +1,3 @@
+{"quote":"رقم واپس","cite":"a","sources":{"a":"رقم  واپس ملے گی۔"},"expected":"matched"}
+{"quote":"café","cite":"b","sources":{"b":"Le cafe\u0301 est ouvert."},"expected":"matched"}
+{"quote":"paid","cite":"c","sources":{"c":"Invoice unpaid"},"expected":"missing"}
