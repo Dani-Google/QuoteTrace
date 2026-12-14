@@ -43,3 +43,17 @@ class TestQuotes(unittest.TestCase):
     def test_invalid_source_id(self):
         with self.assertRaises(ValueError):
             check({"quote": "text", "cite": "x", "sources": {1: "text"}})
+
+    def test_literal_regex_characters(self):
+        self.assertEqual(
+            check({"quote": "C++", "cite": "a", "sources": {"a": "Written in C++."}}),
+            {"status": "matched", "matches": ["a"]},
+        )
+        self.assertEqual(
+            check({"quote": "a.b", "cite": "a", "sources": {"a": "See a.b."}}),
+            {"status": "matched", "matches": ["a"]},
+        )
+        self.assertEqual(
+            check({"quote": "a.b", "cite": "a", "sources": {"a": "See axb."}}),
+            {"status": "missing", "matches": []},
+        )
