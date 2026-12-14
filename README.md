@@ -63,6 +63,46 @@ assert result == {"status": "wrong_source", "matches": ["returns"]}
 For LangChain documents use `{str(i): doc.page_content for i, doc in enumerate(docs)}`.
 For LlamaIndex source nodes use `{str(i): node.get_content() for i, node in enumerate(response.source_nodes)}`. Both examples use zero-based IDs.
 
+## Use in GitHub Actions
+
+Save this invented, passing row as `quotes.jsonl` in the repository root.
+Replace it with your own export when the check is ready.
+
+```jsonl
+{"quote":"within 14 days","cite":"returns","sources":{"returns":"Return the sample item within 14 days."}}
+```
+
+Save this workflow as `.github/workflows/quotes.yml`:
+
+```yaml
+name: Check quotes
+on: [pull_request]
+permissions:
+  contents: read
+jobs:
+  quotes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Check citations
+        run: python quotetrace.py quotes.jsonl > quote-report.jsonl
+      - name: Save citation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quote-report
+          path: quote-report.jsonl
+```
+
+Run this workflow in a checkout that includes `quotetrace.py`. The check
+fails on exit 1 (citation failures) or exit 2 (invalid or empty input).
+The upload step still runs after a failed check, so you can download the
+JSONL report from the workflow run. Malformed-input diagnostics are in
+the check step's log.
+
 ## Join in
 
 [Report a problem](https://github.com/Wareeday/QuoteTrace/issues/new/choose) with invented data or [pick a first issue](https://github.com/Wareeday/QuoteTrace/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22). See [the task list](START_HERE.md) and run `python -m unittest -v` before opening a PR.
