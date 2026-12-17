@@ -2,7 +2,7 @@ import json
 import unittest
 from pathlib import Path
 
-from quotetrace import check, unique_object
+from quotetrace import check, normalize, unique_object
 
 
 class TestQuotes(unittest.TestCase):
@@ -43,6 +43,70 @@ class TestQuotes(unittest.TestCase):
     def test_invalid_source_id(self):
         with self.assertRaises(ValueError):
             check({"quote": "text", "cite": "x", "sources": {1: "text"}})
+
+    def test_normalize_combining_accent_matches_precomposed(self):
+        # "cafe" + combining acute (U+0301) in the quote must match the
+        # precomposed e-acute (U+00E9) in the source after NFC normalization.
+        combining = "cafe\u0301"
+        precomposed_source = "The caf\u00e9 opens at nine."
+        self.assertEqual(normalize(combining), "caf\u00e9")
+        self.assertEqual(
+            check(
+                {
+                    "quote": combining,
+                    "cite": "a",
+                    "sources": {"a": precomposed_source},
+                }
+            ),
+            {"status": "matched", "matches": ["a"]},
+        )
+        # A changed accent still does not match: e-grave (U+00E8) in the
+        # quote against e-acute in the source, and no accent at all.
+        self.assertEqual(
+            check(
+                {
+                    "quote": "caf\u00e8",
+                    "cite": "a",
+                    "sources": {"a": precomposed_source},
+                }
+            ),
+            {"status": "missing", "matches": []},
+        )
+        self.assertEqual(
+            check(
+                {
+                    "quote": "cafe",
+                    "cite": "a",
+                    "sources": {"a": precomposed_source},
+                }
+            ),
+            {"status": "missing", "matches": []},
+        )
+
+    def test_normalize_nonbreaking_space_matches_space(self):
+        self.assertEqual(normalize("first\u00a0second"), "first second")
+        self.assertEqual(
+            check(
+                {
+                    "quote": "first\u00a0second",
+                    "cite": "a",
+                    "sources": {"a": "The first second wins."},
+                }
+            ),
+            {"status": "matched", "matches": ["a"]},
+        )
+
+    def test_normalize_quote_split_across_line_break(self):
+        self.assertEqual(
+            check(
+                {
+                    "quote": "split across a line break",
+                    "cite": "a",
+                    "sources": {"a": "A quote split across\na line break here."},
+                }
+            ),
+            {"status": "matched", "matches": ["a"]},
+        )
 
     def test_literal_regex_characters(self):
         self.assertEqual(
