@@ -1,8 +1,10 @@
+import contextlib
+import io
 import json
 import unittest
 from pathlib import Path
 
-from quotetrace import check, normalize, unique_object
+from quotetrace import check, normalize, process, unique_object
 
 
 class TestQuotes(unittest.TestCase):
@@ -106,6 +108,47 @@ class TestQuotes(unittest.TestCase):
                 }
             ),
             {"status": "matched", "matches": ["a"]},
+        )
+
+    def test_ignore_case_is_opt_in(self):
+        record = {
+            "quote": "the train leaves at eight",
+            "cite": "a",
+            "sources": {"a": "The Train Leaves At Eight."},
+        }
+        # Default behaviour is unchanged: exact, case-sensitive matching.
+        self.assertEqual(check(record), {"status": "missing", "matches": []})
+        self.assertEqual(
+            check(record, ignore_case=True),
+            {"status": "matched", "matches": ["a"]},
+        )
+        # Word boundaries still apply after casefolding.
+        self.assertEqual(
+            check(
+                {
+                    "quote": "PAID",
+                    "cite": "a",
+                    "sources": {"a": "unpaid and paid"},
+                },
+                ignore_case=True,
+            ),
+            {"status": "matched", "matches": ["a"]},
+        )
+
+    def test_ignore_case_through_process(self):
+        line = json.dumps(
+            {
+                "quote": "hello world",
+                "cite": "a",
+                "sources": {"a": "Say HELLO WORLD now."},
+            }
+        )
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = process(io.StringIO(line + "\n"), ignore_case=True)
+        self.assertEqual(code, 0)
+        self.assertEqual(
+            json.loads(out.getvalue()), {"line": 1, "status": "matched", "matches": ["a"]}
         )
 
     def test_literal_regex_characters(self):

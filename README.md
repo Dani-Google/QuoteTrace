@@ -43,7 +43,7 @@ Export the direct quote, cited passage ID and all retrieved passages from your a
 
 Exit codes for CI are 0 for all matched, 1 for citation failures, and 2 for invalid or empty input. Output lists every matching passage ID.
 
-Matching is case-sensitive after Unicode NFC normalization and whitespace folding. A word character at either end requires a word boundary. Numbers separated by a dot or comma are treated as a unit. Duplicate JSON keys are rejected. Punctuation, and scripts without spaces can yield misleading matches or misses. This checks literal excerpts only. A quote can appear in a passage that contradicts the surrounding claim.
+Matching is case-sensitive after Unicode NFC normalization and whitespace folding by default, so exact quote checking stays the default. Pass `--ignore-case` (for example `python quotetrace.py --ignore-case results.jsonl`) to casefold both the quote and the passage before matching; without the flag a differently-cased quote still reports `missing`. A word character at either end requires a word boundary. Numbers separated by a dot or comma are treated as a unit. Duplicate JSON keys are rejected. Punctuation, and scripts without spaces can yield misleading matches or misses. This checks literal excerpts only. A quote can appear in a passage that contradicts the surrounding claim.
 
 [Add a test case](CONTRIBUTING.md) · [MIT license](LICENSE)
 
