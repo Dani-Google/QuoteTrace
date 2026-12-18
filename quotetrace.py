@@ -9,8 +9,9 @@ from pathlib import Path
 from typing import TextIO
 
 
-def normalize(text: str) -> str:
-    return " ".join(unicodedata.normalize("NFC", text).split())
+def normalize(text: str, *, ignore_case: bool = False) -> str:
+    normalized = " ".join(unicodedata.normalize("NFC", text).split())
+    return normalized.casefold() if ignore_case else normalized
 
 
 def quote_pattern(quote: str) -> re.Pattern[str]:
@@ -24,7 +25,7 @@ def quote_pattern(quote: str) -> re.Pattern[str]:
     return re.compile(left + re.escape(quote) + right)
 
 
-def check(record: dict) -> dict:
+def check(record: dict, *, ignore_case: bool = False) -> dict:
     """Return citation status and all matching source IDs in input order."""
     if not isinstance(record, dict):
         raise TypeError("expected an object")
@@ -37,9 +38,13 @@ def check(record: dict) -> dict:
     for key in ("quote", "cite"):
         if not isinstance(record.get(key), str) or not record[key].strip():
             raise ValueError(f"expected nonempty {key}")
-    pattern = quote_pattern(normalize(record["quote"]))
+    pattern = quote_pattern(normalize(record["quote"], ignore_case=ignore_case))
     cited = record["cite"]
-    matches = [key for key, text in passages.items() if pattern.search(normalize(text))]
+    matches = [
+        key
+        for key, text in passages.items()
+        if pattern.search(normalize(text, ignore_case=ignore_case))
+    ]
     if cited not in passages:
         status = "unknown_source"
     elif cited in matches:
@@ -60,7 +65,7 @@ def unique_object(pairs):
     return result
 
 
-def process(stream: TextIO) -> int:
+def process(stream: TextIO, *, ignore_case: bool = False) -> int:
     code = 0
     has_records = False
     for line, raw in enumerate(stream, 1):
@@ -69,7 +74,7 @@ def process(stream: TextIO) -> int:
         has_records = True
         try:
             record = json.loads(raw, object_pairs_hook=unique_object)
-            result = check(record)
+            result = check(record, ignore_case=ignore_case)
         except (ValueError, TypeError) as error:
             print(f"line {line}: {error}", file=sys.stderr)
             code = 2
@@ -86,12 +91,20 @@ def process(stream: TextIO) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", help="UTF-8 JSON Lines file or - for stdin")
+    parser.add_argument(
+        "--ignore-case",
+        action="store_true",
+        help=(
+            "match case-insensitively by casefolding quotes and passages "
+            "(default: exact, case-sensitive)"
+        ),
+    )
     args = parser.parse_args()
     try:
         if args.input == "-":
-            return process(sys.stdin)
+            return process(sys.stdin, ignore_case=args.ignore_case)
         with Path(args.input).open(encoding="utf-8-sig") as stream:
-            return process(stream)
+            return process(stream, ignore_case=args.ignore_case)
     except (OSError, UnicodeError) as error:
         print(error, file=sys.stderr)
         return 2
